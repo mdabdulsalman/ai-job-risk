@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  exposure, headline, headlineTasks, level, nextMoves, outlook, payAndDemand, plan, riskiest, safest, shareText, splitTasks, subline,
+  exposure, headline, headlineTasks, level, nextMoves, outlook, payAndDemand, plan, promising, riskiest, safest, shareText, splitTasks, subline,
 } from '../src/lib/insights';
 import { index, jobs, tasks } from './fixtures';
 
@@ -25,7 +25,8 @@ describe('lists', () => {
     for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false)])
       expect(list.some((j) => j.title === 'Roofers')).toBe(false);
   });
-  it('orders safe jobs by pay', () => expect(safest(jobs).map((j) => j.title)).toEqual(['Dentists, General', 'Registered Nurses', 'Electricians']));
+  it('gives degree jobs a higher limit', () => expect([promising(true), promising(false)]).toEqual([25, 15]));
+  it('keeps to degree jobs, best paid first', () => expect(safest(jobs).map((j) => j.title)).toEqual(['Dentists, General', 'Registered Nurses', 'Elementary School Teachers, Except Special Education']));
   it('splits where-to-go by degree', () => {
     expect(nextMoves(jobs, meta, false).map((j) => j.title)).toEqual(['Electricians']);
     expect(nextMoves(jobs, meta, true).map((j) => j.title)).toEqual(['Registered Nurses', 'Dentists, General']);

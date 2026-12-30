@@ -50,6 +50,11 @@ describe('published data', () => {
     for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])
       expect(list.length).toBeGreaterThanOrEqual(10);
   });
+  it('offers degree jobs beyond medicine', () => {
+    expect(safest(jobs).every((j) => j.degree)).toBe(true);
+    const medical = nextMoves(jobs, meta, true).filter((j) => j.id.startsWith('29-'));
+    expect(medical.length).toBeLessThan(15);
+  });
   it('keeps unlisted jobs out of lists, suggestions and examples', () => {
     expect(jobs.filter((j) => !j.listed)).toHaveLength(337);
     for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])

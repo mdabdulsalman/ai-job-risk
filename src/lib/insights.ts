@@ -29,8 +29,9 @@ export function level(value: number): Rating {
 const fitsLists = (job: Job) => job.listed && !/all other/i.test(job.title);
 const LIST = 30;
 /** Limits for the two hopeful lists, in percent. */
-export const SAFE = 10;
-export const PROMISING = 15;
+export const SAFE = 13;
+/** Degree jobs get more room, or nearly all of them would be medical. */
+export const promising = (degree: boolean) => (degree ? 25 : 15);
 
 export const riskiest = (jobs: Job[]) =>
   jobs
@@ -38,9 +39,10 @@ export const riskiest = (jobs: Job[]) =>
     .sort((a, b) => exposure(b).value - exposure(a).value)
     .slice(0, LIST);
 
+/** Only jobs that need a degree, because that is who the site is for. */
 export const safest = (jobs: Job[]) =>
   jobs
-    .filter((j) => j.pay !== null && fitsLists(j) && exposure(j).value < SAFE)
+    .filter((j) => j.pay !== null && fitsLists(j) && j.degree === true && exposure(j).value < SAFE)
     .sort((a, b) => b.pay! - a.pay!)
     .slice(0, LIST);
 
@@ -51,7 +53,7 @@ export const nextMoves = (jobs: Job[], meta: Meta, degree: boolean) =>
       (j) =>
         fitsLists(j) &&
         j.degree === degree &&
-        exposure(j).value < PROMISING &&
+        exposure(j).value < promising(degree) &&
         j.growth !== null &&
         j.growth > meta.averageGrowth &&
         j.pay !== null &&
