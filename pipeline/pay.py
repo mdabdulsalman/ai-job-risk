@@ -1,11 +1,8 @@
-"""Pay and demand by SOC code: the BLS projections file when present, else the older stand-in."""
-import csv
+"""Pay and demand by SOC code, from table 1.2 of the BLS employment projections."""
 import re
-from collections import defaultdict
 from pathlib import Path
-from statistics import mean
 
-HOURS = 2080
+from openpyxl import load_workbook
 
 
 def number(value) -> float | None:
@@ -17,16 +14,16 @@ def number(value) -> float | None:
 
 
 def lookup(table: dict, code: str):
-    """BLS publishes some jobs only as part of a broader group, for example 25-1000."""
-    for key in (code, code[:6] + "0", code[:5] + "00", code[:4] + "000"):
-        if key in table:
+    """BLS publishes some jobs only as part of a broader line, for example 31-1120. Totals of whole groups do not count."""
+    if code in table:
+        return table[code]
+    for key in (code[:6] + "0", code[:5] + "00", code[:4] + "000"):
+        if key in table and not table[key]["group"]:
             return table[key]
     return None
 
 
 def from_bls(path: Path) -> tuple[dict, dict]:
-    from openpyxl import load_workbook
-
     book = load_workbook(path, read_only=True, data_only=True)
     for sheet in book.worksheets:
         rows = [list(r) for r in sheet.iter_rows(values_only=True)]
@@ -42,6 +39,7 @@ def from_bls(path: Path) -> tuple[dict, dict]:
         return next(i for i, n in enumerate(names) if re.search(pattern, n, re.I))
 
     code = column(r"code")
+    kind = column(r"Occupation type")
     people = column(r"^Employment, 20\d\d")
     growth = column(r"change, percent")
     openings = column(r"openings")
@@ -58,61 +56,14 @@ def from_bls(path: Path) -> tuple[dict, dict]:
         table[soc] = {
             "pay": round(v) if (v := number(row[pay])) else None, "people": thousands(people),
             "growth": number(row[growth]), "openings": thousands(openings),
+            "group": row[kind] == "Summary",
         }
     total = table["00-0000"]
-    for row in table.values():
-        row["hot"] = row["growth"] is not None and row["growth"] > total["growth"]
     meta = {
         "payYear": year, "medianPay": total["pay"], "averageGrowth": total["growth"], "projectionEnd": end,
-        "hiring": "hiring grows faster than average",
         "source": {
             "name": "BLS", "detail": f"pay {year}, employment and openings projected to {end}",
             "url": "https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm",
-        },
-    }
-    return table, meta
-
-
-def from_stand_in(wages: Path, walk: Path) -> tuple[dict, dict]:
-    """May 2018 pay and openings on 2010 codes, moved to current codes."""
-    to_new = defaultdict(set)
-    with walk.open(encoding="utf-8-sig") as f:
-        for row in csv.reader(f):
-            if re.match(r"\d\d-\d{4}", row[0]):
-                to_new[row[0]].add(row[2])
-
-    found = defaultdict(list)
-    with wages.open(encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            pay = number(row["MedianSalary"])
-            if not pay or pay < 0:
-                continue
-            found_openings = number(row["JobForecast"])
-            for detail in to_new.get(row["SOCcode"], ()):
-                found[detail[:7]].append({
-                    "old": row["SOCcode"][:7], "general": detail.endswith(".00"),
-                    "pay": pay * HOURS if pay < 500 else pay,
-                    "openings": found_openings if found_openings and found_openings > 0 else None,
-                    "hot": row["isBright"] == "True",
-                })
-    table = {}
-    for code, rows in found.items():
-        # A niche moved in from a catch-all group brings that whole group's figures along, so the job's own
-        # old code wins, then codes that became the general entry.
-        rows = [r for r in rows if r["old"] == code] or [r for r in rows if r["general"]] or rows
-        # Several detailed codes can repeat the figures of one parent, so count each parent once.
-        parents = {r["old"]: r for r in rows}.values()
-        counts = [r["openings"] for r in parents if r["openings"]]
-        table[code] = {
-            "pay": int(round(mean(r["pay"] for r in parents), -1)), "people": None, "growth": None,
-            "openings": round(sum(counts)) if counts else None, "hot": any(r["hot"] for r in rows),
-        }
-    meta = {
-        "payYear": 2018, "medianPay": 38640, "averageGrowth": None, "projectionEnd": 2028,
-        "hiring": "O*NET lists them as having a bright outlook",
-        "source": {
-            "name": "BLS (2018)", "detail": "May 2018 pay and openings projected to 2028, as republished in the Economic Index",
-            "url": "https://huggingface.co/datasets/Anthropic/EconomicIndex/tree/main/release_2025_02_10",
         },
     }
     return table, meta

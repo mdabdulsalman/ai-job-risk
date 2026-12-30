@@ -17,8 +17,6 @@ export interface Job {
   growth: number | null;
   /** Average openings a year. */
   openings: number | null;
-  /** Hiring outlook is better than average. */
-  hot: boolean;
   /** Most people in the job say it needs a bachelor's degree or more. */
   degree: boolean | null;
   /** Overall outlook, 0 to 10. */
@@ -39,10 +37,7 @@ export interface Meta {
   built: string;
   payYear: number;
   medianPay: number;
-  /** Null while the figures come from the stand-in source, which has no growth rates. */
-  averageGrowth: number | null;
-  /** What `hot` means with the current source, for use in a sentence. */
-  hiring: string;
+  averageGrowth: number;
   projectionEnd: number;
   sources: Source[];
 }

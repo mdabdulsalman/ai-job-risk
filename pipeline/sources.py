@@ -15,9 +15,6 @@ FILES = {
     "task_penetration.csv": HF + "labor_market_impacts/2026_12/task_penetration.csv",
     # "What work can robots do?", September 2026
     "robot_exposure_tasks.csv": HF + "robot_exposure/robot_exposure_tasks.csv",
-    # Stand-in pay figures, used only until the BLS file below is present
-    "wage_data.csv": HF + "release_2025_02_10/wage_data.csv",
-    "soc_2010_to_2019.csv": "https://www.onetcenter.org/taxonomy/2019/walk/2010_to_2019_Crosswalk.csv?fmt=csv",
     # O*NET 31.1
     "work_activities.csv": ONET + "work_activities.csv",
     "related_occupations.csv": ONET + "related_occupations.csv",
@@ -26,9 +23,9 @@ FILES = {
     "job_zones.csv": ONET + "job_zones.csv",
 }
 
-# BLS refuses automated downloads, so a person has to save this one in a browser:
+# BLS refuses automated downloads, so this one is saved by hand and kept in the repository. Replace it once a year from
 # https://www.bls.gov/emp/ind-occ-matrix/occupation.xlsx
-BLS_FILE = "occupation.xlsx"
+BLS_FILE = Path(__file__).parent / "bls" / "occupation.xlsx"
 
 
 def fetch(name: str, url: str, tries: int = 5) -> None:

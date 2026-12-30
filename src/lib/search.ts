@@ -56,7 +56,7 @@ export class JobSearch {
   constructor(private jobs: Job[]) {
     const byId = new Map(jobs.map((j, i) => [j.id, i]));
     // Common jobs win ties: a word that fits both should open the one more people do.
-    this.pull = jobs.map((j) => Math.log10((j.people ?? (j.openings ?? 100) * 10) + 1) * 0.15);
+    this.pull = jobs.map((j) => Math.log10((j.people ?? 1000) + 1) * 0.15);
     for (const [word, id] of ALIASES) {
       const index = byId.get(id);
       if (index !== undefined) this.entries.push({ label: word, key: normalize(word), index, tier: 0 });

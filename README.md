@@ -34,15 +34,12 @@ Optional settings, as repository variables or in `.env` (see `.env.example`):
 | `VITE_GATE` | `GATE` | `link` asks for an X post link and a follow before results. Off by default |
 | `VITE_X_HANDLE` | `X_HANDLE` | the account to follow. The gate stays off without it |
 
-## Known gap: pay is from 2018
+## Update the numbers
 
-BLS blocks automated downloads, so pay and openings currently come from an older table, and the site labels them 2018. To update:
+`npm run data` downloads the exposure and O*NET files and rebuilds `public/data`. It needs `pip install -r pipeline/requirements.txt`.
 
-1. Save <https://www.bls.gov/emp/ind-occ-matrix/occupation.xlsx> in a browser.
-2. Put it at `pipeline/raw/occupation.xlsx`.
-3. Run `pip install -r pipeline/requirements.txt`, then `npm run data`.
-
-That also adds employment numbers and growth rates, which the site then shows by itself.
+Pay, growth and openings come from a file BLS only gives to people, not scripts. It is kept at `pipeline/bls/occupation.xlsx` (2025 pay,
+projections to 2035). When a new edition is out, save <https://www.bls.gov/emp/ind-occ-matrix/occupation.xlsx> over it and run the command again.
 
 ## Read more
 
@@ -55,7 +52,7 @@ That also adds employment numbers and growth rates, which the site then shows by
 AI and robot exposure: Anthropic Economic Index (MIT) and "What work can robots do?" (CC BY 4.0). This site includes information from the
 O*NET 31.1, 29.3 and 27.2 Databases by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the
 CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This project has modified some of this information. USDOL/ETA has not approved,
-endorsed, or tested these modifications. Pay: US Bureau of Labor Statistics. Typeface: Archivo (OFL).
+endorsed, or tested these modifications. Pay and projections: US Bureau of Labor Statistics. Typeface: Archivo (OFL).
 
 The product idea and flows follow [willaitakemyjob.tech](https://willaitakemyjob.tech/). The code, design, 3D models, wording and data
 pipeline here were written from scratch.

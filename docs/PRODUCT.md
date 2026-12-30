@@ -32,8 +32,8 @@ The reference is willaitakemyjob.tech, studied on 30 December 2026. This page li
 - **Headline:** the larger of the AI share and the robot share. They overlap, so they are not added.
 - **Task is going:** AI is seen on at least 10% of it, or a robot does it outside a purpose-built cell.
 - **Safer job:** related in O*NET, exposed at least a fifth less, and better paid.
-- **Where to go:** under 10% exposed, paid above the US median, and a better hiring outlook than average.
-- **Outlook score:** half safety, a quarter pay, a quarter growth. While growth is missing, two thirds safety and one third pay.
+- **Where to go:** under 10% exposed, paid above the US median, and hiring faster than average.
+- **Outlook score:** half safety, a quarter pay, a quarter growth. A missing figure counts as average.
 
 ## Not included
 

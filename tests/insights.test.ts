@@ -50,8 +50,8 @@ describe('wording', () => {
   it('mentions robots that need their own cell', () =>
     expect(subline(by('Roofers'), meta)).toContain('could do 30%, but only in places built for them'));
   it('describes demand', () => {
-    expect(outlook(by('Computer'))).toBe('shrinking by 6%');
-    expect(outlook(by('Software'))).toBe('growing 15%, faster than average');
+    expect(outlook(by('Computer'), meta)).toBe('shrinking by 6%');
+    expect(outlook(by('Software'), meta)).toBe('growing 15%, faster than average');
   });
   it('writes the post in the first person', () => {
     expect(shareText(by('Computer'), 'Coder')).toBe('AI is already doing 75% of my job (Coder). What about yours?');

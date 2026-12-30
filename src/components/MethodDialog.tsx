@@ -20,14 +20,10 @@ export function MethodDialog({ meta, onClose }: { meta: Meta; onClose: () => voi
       <h3>The big number</h3>
       <p>It is the larger of the two shares. They overlap, so they are never added up.</p>
       <h3>Outlook score</h3>
-      <p>
-        {meta.averageGrowth === null
-          ? 'Two thirds is how little of the job is exposed, and one third is pay.'
-          : 'Half is how little of the job is exposed, a quarter is pay and a quarter is projected growth.'}
-      </p>
+      <p>Half is how little of the job is exposed, a quarter is pay and a quarter is projected growth.</p>
       <h3>Pay and demand</h3>
       <p>
-        Median pay is for {meta.payYear}. Openings are yearly averages projected to {meta.projectionEnd}.
+        Median pay is for {meta.payYear}. Growth and yearly openings are government projections to {meta.projectionEnd}.
       </p>
       <h3>Sources</h3>
       <ul>

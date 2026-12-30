@@ -20,12 +20,11 @@ interface Props {
 export function Report({ job, jobs, meta, tasks, wait, search, onOpen, footer }: Props) {
   const { value, taker } = exposure(job);
   const { going, yours } = splitTasks(tasks ?? []);
-  const people = jobs.some((j) => j.people !== null);
   const facts: [string, string][] = [
     [`${job.score.toFixed(1)} / 10`, 'outlook score'],
     [level(value), taker === 'robot' ? 'robot exposure' : 'AI exposure'],
     [job.pay === null ? 'No data' : money(job.pay), `median pay, ${meta.payYear}`],
-    ...(people ? [[job.people === null ? 'No data' : count(job.people), 'people do this in the US'] as [string, string]] : []),
+    [job.people === null ? 'No data' : count(job.people), 'people do this in the US'],
     [job.openings === null ? 'No data' : count(job.openings), 'openings a year'],
   ];
   return (

@@ -12,7 +12,6 @@ const job = (id: string, title: string, over: Partial<Job> = {}): Job => ({
   growth: 5,
   openings: 10_000,
   robotBuilt: 0,
-  hot: true,
   degree: false,
   score: 5,
   strengths: [['Making the call', 85], ['Building trust', 66], ['Coaching others', 51], ['Selling ideas', 30]],
@@ -21,15 +20,15 @@ const job = (id: string, title: string, over: Partial<Job> = {}): Job => ({
 });
 
 export const jobs: Job[] = [
-  job('15-1251', 'Computer Programmers', { ai: 75, pay: 100_000, growth: -6, hot: false, openings: 5_000, degree: true, safer: [1, 2] }),
+  job('15-1251', 'Computer Programmers', { ai: 75, pay: 100_000, growth: -6, openings: 5_000, degree: true, safer: [1, 2] }),
   job('15-1252', 'Software Developers', { ai: 30, pay: 130_000, people: 1_600_000, growth: 15, openings: 115_000, degree: true }),
   job('29-1141', 'Registered Nurses', { ai: 6, pay: 95_000, people: 3_300_000, growth: 5, openings: 190_000, degree: true }),
   job('53-3032', 'Heavy and Tractor-Trailer Truck Drivers', { ai: 0.4, robot: 62, pay: 57_000, people: 2_000_000, growth: 4 }),
   job('47-2111', 'Electricians', { ai: 0, robot: 0, pay: 62_000, people: 800_000, growth: 9, openings: 80_000 }),
   job('47-2181', 'Roofers', { ai: 0, robot: 0.3, robotBuilt: 30, pay: 51_000, growth: 6, openings: 12_000 }),
-  job('27-2011', 'Actors', { ai: 2, pay: null, growth: 0.4, hot: false, openings: null, strengths: [] }),
+  job('27-2011', 'Actors', { ai: 2, pay: null, growth: 0.4, openings: null, strengths: [] }),
   job('17-2199', 'Engineers, All Other', { ai: 90, pay: 110_000, growth: 9, degree: true }),
-  job('25-2021', 'Elementary School Teachers, Except Special Education', { ai: 12, pay: 63_000, degree: true, growth: -2, hot: false }),
+  job('25-2021', 'Elementary School Teachers, Except Special Education', { ai: 12, pay: 63_000, degree: true, growth: -2 }),
   job('13-2011', 'Accountants and Auditors', { ai: 28, pay: 81_000, degree: true }),
   job('29-1021', 'Dentists, General', { ai: 0.2, pay: 170_000, growth: 4.5, openings: 4_000, degree: true }),
 ];
@@ -39,7 +38,6 @@ export const index: JobIndex = {
     built: '2026-01-01',
     payYear: 2025,
     medianPay: 50_000,
-    hiring: 'hiring grows faster than average',
     averageGrowth: 3,
     projectionEnd: 2035,
     sources: [{ name: 'Test source', detail: 'made up', url: 'https://example.com/' }],

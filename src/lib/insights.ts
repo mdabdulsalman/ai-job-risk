@@ -41,7 +41,7 @@ export const safest = (jobs: Job[]) =>
     .sort((a, b) => b.pay! - a.pay!)
     .slice(0, LIST);
 
-/** Under 10% exposed, paid above the US median, and with a better hiring outlook than average. */
+/** Under 10% exposed, paid above the US median, and hiring faster than average. */
 export const nextMoves = (jobs: Job[], meta: Meta, degree: boolean) =>
   jobs
     .filter(
@@ -49,7 +49,8 @@ export const nextMoves = (jobs: Job[], meta: Meta, degree: boolean) =>
         !isCatchAll(j) &&
         j.degree === degree &&
         exposure(j).value < 10 &&
-        j.hot &&
+        j.growth !== null &&
+        j.growth > meta.averageGrowth &&
         j.pay !== null &&
         j.pay > meta.medianPay &&
         j.openings !== null,
@@ -160,20 +161,20 @@ export function payAndDemand(job: Job, meta: Meta): string[] {
       lines.push(`${who} can be on ${percent(value)} of the work. That is ${roughMoney((job.pay * value) / 100)} of the pay.`);
     }
   }
-  if (job.growth !== null) lines.push(`Demand until ${meta.projectionEnd}: ${outlook(job)}.`);
+  if (job.growth !== null) lines.push(`Demand until ${meta.projectionEnd}: ${outlook(job, meta)}.`);
   if (job.openings !== null) {
     lines.push(`About ${count(job.openings)} places open up each year, mostly because people retire or move on.`);
   }
   return lines;
 }
 
-export function outlook(job: Job): string {
+export function outlook(job: Job, meta: Meta): string {
   const g = job.growth;
   if (g === null) return 'no data';
   const amount = `${Math.abs(g).toFixed(1).replace(/\.0$/, '')}%`;
   if (g <= -1) return `shrinking by ${amount}`;
   if (g < 1) return 'about flat';
-  return `growing ${amount}${job.hot ? ', faster than average' : ''}`;
+  return `growing ${amount}${g > meta.averageGrowth ? ', faster than average' : ''}`;
 }
 
 export const strengthLabel = (v: number) => (v >= 80 ? 'Vital' : v >= 65 ? 'Very important' : v >= 50 ? 'Important' : 'Helps');

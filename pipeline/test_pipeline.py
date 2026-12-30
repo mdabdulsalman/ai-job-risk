@@ -1,10 +1,11 @@
-import csv
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from openpyxl import Workbook  # noqa: E402
+
 import build  # noqa: E402
 import pay  # noqa: E402
 from text import shorten, slugify  # noqa: E402
@@ -42,12 +43,12 @@ class Pay(unittest.TestCase):
         self.assertIsNone(pay.number("\u2014"))
 
     def test_broader_group(self):
-        self.assertEqual(pay.lookup({"25-1000": 1}, "25-1011"), 1)
-        self.assertIsNone(pay.lookup({}, "25-1011"))
+        line, group = {"group": False}, {"group": True}
+        self.assertIs(pay.lookup({"31-1120": line}, "31-1121"), line)
+        self.assertIsNone(pay.lookup({"11-1000": group}, "11-1031"))
+        self.assertIs(pay.lookup({"29-1240": group}, "29-1240"), group)
 
     def test_bls_table(self):
-        from openpyxl import Workbook
-
         book = Workbook()
         book.active.title = "Index"
         sheet = book.create_sheet("Table 1.2")
@@ -63,28 +64,19 @@ class Pay(unittest.TestCase):
             path = Path(folder) / "occupation.xlsx"
             book.save(path)
             table, meta = pay.from_bls(path)
-        self.assertEqual(table["47-2111"], {"pay": 63190, "people": 818700, "growth": 9.4, "openings": 81000, "hot": True})
-        self.assertEqual(pay.lookup(table, "29-1241")["pay"], 239200)
-        self.assertFalse(table["29-1240"]["hot"])
+        self.assertEqual(table["47-2111"], {"pay": 63190, "people": 818700, "growth": 9.4, "openings": 81000, "group": False})
+        self.assertEqual(table["29-1240"]["pay"], 239200)
+        self.assertIsNone(pay.lookup(table, "29-1241"))
         self.assertEqual((meta["payYear"], meta["projectionEnd"], meta["medianPay"]), (2025, 2035, 50000))
 
-    def test_stand_in_moves_codes_and_hourly_pay(self):
-        with tempfile.TemporaryDirectory() as folder:
-            wages, walk = Path(folder) / "w.csv", Path(folder) / "x.csv"
-            with wages.open("w", newline="") as f:
-                w = csv.writer(f)
-                w.writerow(["SOCcode", "MedianSalary", "JobForecast", "isBright"])
-                w.writerows([["15-1132.00", 100000, 10, "True"], ["15-1133.00", 110000, 5, "False"], ["27-2011.00", 20, -1, "False"],
-                             ["47-4011.00", 59700, 14500, "True"], ["13-1199.01", 70530, 120900, "True"]])
-            with walk.open("w", newline="") as f:
-                w = csv.writer(f)
-                w.writerow(["old", "t", "new", "t"])
-                w.writerows([["15-1132.00", "", "15-1252.00", ""], ["15-1133.00", "", "15-1252.00", ""], ["27-2011.00", "", "27-2011.00", ""],
-                             ["47-4011.00", "", "47-4011.00", ""], ["13-1199.01", "", "47-4011.01", ""]])
-            table, _ = pay.from_stand_in(wages, walk)
-        self.assertEqual(table["15-1252"], {"pay": 105000, "people": None, "growth": None, "openings": 15, "hot": True})
-        self.assertEqual((table["47-4011"]["pay"], table["47-4011"]["openings"]), (59700, 14500))
-        self.assertEqual((table["27-2011"]["pay"], table["27-2011"]["openings"]), (41600, None))
+
+class SavedFile(unittest.TestCase):
+    def test_the_file_in_the_repository_reads(self):
+        table, meta = pay.from_bls(build.BLS_FILE)
+        self.assertGreater(len(table), 1000)
+        self.assertGreater(meta["medianPay"], 40000)
+        self.assertGreater(meta["projectionEnd"], meta["payYear"])
+        self.assertGreater(table["29-1141"]["people"], 2_000_000)
 
 
 class Jobs(unittest.TestCase):
@@ -92,10 +84,10 @@ class Jobs(unittest.TestCase):
         self.assertEqual(build.pick_detail({"11-1011.03": [1], "11-1011.00": [2]}), [2])
         self.assertEqual(build.pick_detail({"11-1011.04": [2], "11-1011.03": [1]}), [1, 2])
 
-    def test_score_shares_out_missing_weight(self):
+    def test_missing_figures_count_as_average(self):
         self.assertEqual(build.score(0, 1, 1), 10)
-        self.assertEqual(build.score(100, 0, None), 0)
-        self.assertEqual(build.score(50, None, None), 5)
+        self.assertEqual(build.score(100, 0, None), 1.2)
+        self.assertEqual(build.score(0, None, None), 7.5)
 
     def test_build(self):
         rows = [{"occ_code": "15-1251", "title": "Computer Programmers", "observed_exposure": "0.7451"},

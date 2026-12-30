@@ -4,6 +4,7 @@ A static single page app: Vite, React, TypeScript, three.js. Data is built ahead
 
 ```
 pipeline/            Python. Raw sources in, public/data out
+  bls/               the BLS workbook, saved by hand
 public/data/
   jobs.json          every job and its numbers. Loaded first
   titles.json        40,000 other job titles. Loaded after, in the background

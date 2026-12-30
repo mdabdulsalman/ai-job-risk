@@ -22,11 +22,9 @@ export function Compare({ job, jobs, meta, search }: { job: Job; jobs: Job[]; me
     { name: 'Robots can do', show: (j) => percent(j.robot), value: (j) => Math.round(j.robot), up: false },
     { name: `Median pay, ${meta.payYear}`, show: (j) => orNone(j.pay, money), value: (j) => j.pay, up: true },
     { name: 'Openings a year', show: (j) => orNone(j.openings, count), value: (j) => j.openings, up: true },
-    { name: `Demand until ${meta.projectionEnd}`, show: (j) => outlook(j), value: (j) => j.growth, up: true },
+    { name: `Demand until ${meta.projectionEnd}`, show: (j) => outlook(j, meta), value: (j) => j.growth, up: true },
     { name: 'Outlook score', show: (j) => `${j.score.toFixed(1)} / 10`, value: (j) => j.score, up: true },
   ];
-  // A row nobody has numbers for says nothing.
-  const known = rows.filter((r) => jobs.some((j) => r.value(j) !== null));
   const pair = other && [job, jobs[other.index]];
   const wins = (r: Row, me: Job, them: Job) => {
     const a = r.value(me);
@@ -50,7 +48,7 @@ export function Compare({ job, jobs, meta, search }: { job: Job; jobs: Job[]; me
             </tr>
           </thead>
           <tbody>
-            {known.map((r) => (
+            {rows.map((r) => (
               <tr key={r.name}>
                 <th scope="row">{r.name}</th>
                 {pair.map((j, i) => (

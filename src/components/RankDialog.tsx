@@ -70,7 +70,7 @@ export function RankDialog(p: Props) {
   );
   return (
     <Modal title={`Where to go in ${planYear()}`} onClose={p.onClose} className="next">
-      <p>AI and robots do under 10% of these. They pay more than the typical US job, and {meta.hiring}. Median pay is from {meta.payYear}.</p>
+      <p>AI and robots do under 10% of these. They pay more than the typical US job, and hiring grows faster than average. Median pay is from {meta.payYear}.</p>
       <div className="tabs" role="group" aria-label="Education">
         {[false, true].map((d) => (
           <button key={String(d)} type="button" aria-pressed={d === degree} onClick={() => setDegree(d)}>
