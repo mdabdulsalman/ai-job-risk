@@ -86,6 +86,14 @@ it('shows each study, its weight and the government rating', async () => {
   expect(panel.getByText(/Bureau of Labor Statistics rates/).textContent).toContain('very high');
 });
 
+it('starts the where-to-go list with jobs that need a degree', async () => {
+  const user = await start();
+  await user.click(screen.getByRole('button', { name: /Where to go in/ }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('button', { name: 'With a degree' }).getAttribute('aria-pressed')).toBe('true');
+  expect(dialog.getAllByRole('listitem')[0].textContent).toContain('Registered Nurses');
+});
+
 it('goes back home with the browser button', async () => {
   const user = await start();
   await user.click(screen.getByRole('button', { name: 'Programmer' }));

@@ -22,7 +22,7 @@ const TEASER = 6;
 
 export function RankDialog(p: Props) {
   const { jobs, meta } = p.index;
-  const [degree, setDegree] = useState(p.degree ?? false);
+  const [degree, setDegree] = useState(p.degree ?? true);
   const open = (j: Job) => p.onOpen(jobs.indexOf(j));
 
   if (p.kind !== 'next') {
@@ -72,7 +72,7 @@ export function RankDialog(p: Props) {
     <Modal title={`Where to go in ${planYear()}`} onClose={p.onClose} className="next">
       <p>Under {PROMISING}% of these is exposed to AI or robots. They pay more than the typical US job, and hiring grows faster than average. Median pay is from {meta.payYear}.</p>
       <div className="tabs" role="group" aria-label="Education">
-        {[false, true].map((d) => (
+        {[true, false].map((d) => (
           <button key={String(d)} type="button" aria-pressed={d === degree} onClick={() => setDegree(d)}>
             {d ? 'With a degree' : 'No 4-year degree'}
           </button>

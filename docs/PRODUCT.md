@@ -1,5 +1,8 @@
 # Product flows
 
+**Who it is for:** educated professionals and graduates who are looking for work or thinking about a move. When a default has to be picked,
+pick the one that suits them.
+
 The reference is willaitakemyjob.tech, studied on 30 December 2026. This page lists every flow found there and how it works here.
 
 ## Flows
@@ -15,7 +18,7 @@ The reference is willaitakemyjob.tech, studied on 30 December 2026. This page li
 | 7 | Compare | Type a second job, see both side by side, better values in green | Same |
 | 8 | Highest risk | Top 30 by the larger of AI and robots | Same |
 | 9 | Safest | Top 30 at 0%, best paid first | Same, with 10% as the limit |
-| 10 | Where to go | Two tabs: with and without a degree | Same |
+| 10 | Where to go | Two tabs: with and without a degree | Same, and it opens on "With a degree" |
 | 11 | Share | A 1200 x 675 picture. Share sheet on phones, copy and open X on computers, or save | Same, and a copy link button |
 | 12 | Gate | Paste an X post link, then follow an account, before any result | Built, off by default. Needs your own X account |
 | 13 | Turn the worker | Drag sideways | Same |

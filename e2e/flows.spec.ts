@@ -53,7 +53,8 @@ test('lists open, and lead to a result', async ({ page }) => {
   await page.getByRole('button', { name: /Where to go in/ }).click();
   const rows = page.getByRole('dialog').getByRole('listitem');
   const before = await rows.first().textContent();
-  await page.getByRole('button', { name: 'With a degree', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'With a degree', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'No 4-year degree', exact: true }).click();
   await expect(rows.first()).not.toHaveText(before!);
   await rows.first().getByRole('button').click();
   await expect(verdict(page)).toContainText('of this job');
