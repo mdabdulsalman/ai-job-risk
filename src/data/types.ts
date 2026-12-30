@@ -1,10 +1,18 @@
+export type Rating = 'Low' | 'Moderate' | 'High' | 'Very high';
+
 export interface Job {
   /** Six digit SOC 2018 code, for example 15-1251. */
   id: string;
   slug: string;
   title: string;
-  /** Share of the job, 0 to 100, that AI is already observed doing. */
+  /** Share of the job, 0 to 100, that is exposed to AI: the weighted mix of `measures`. */
   ai: number;
+  /** Each measure on its own, in the order of `meta.measures`. Null when it skips this job. */
+  measures: (number | null)[];
+  /** How far the measures agree on where this job stands among all jobs. */
+  agreement: 'close' | 'mixed' | 'split';
+  /** The US Bureau of Labor Statistics' own AI exposure category. */
+  rating: Rating | null;
   /** Share of the job, 0 to 100, that robots can do in places made for people. */
   robot: number;
   /** The same, counting work that robots only do in fenced or purpose-built cells. */
@@ -33,12 +41,19 @@ export interface Source {
   url: string;
 }
 
+export interface Measure extends Source {
+  /** `use`: people are seen using AI for it. `potential`: AI could do it. */
+  kind: 'use' | 'potential';
+  weight: number;
+}
+
 export interface Meta {
   built: string;
   payYear: number;
   medianPay: number;
   averageGrowth: number;
   projectionEnd: number;
+  measures: Measure[];
   sources: Source[];
 }
 

@@ -13,6 +13,11 @@ FILES = {
     # Observed AI exposure, December 2026 update
     "job_exposure.csv": HF + "labor_market_impacts/2026_12/job_exposure.csv",
     "task_penetration.csv": HF + "labor_market_impacts/2026_12/task_penetration.csv",
+    # "Working with AI" v1.1 and "GPTs are GPTs", both pinned to one version
+    "microsoft_applicability.csv": "https://raw.githubusercontent.com/microsoft/working-with-ai/"
+    "550c00c9d1b054ac78b87da3a26165bace334779/ai_applicability_scores.csv",
+    "openai_exposure.csv": "https://raw.githubusercontent.com/openai/GPTs-are-GPTs/"
+    "0471612fef3cc22b74fb884d27bff9dbd3770582/data/occ_level.csv",
     # "What work can robots do?", September 2026
     "robot_exposure_tasks.csv": HF + "robot_exposure/robot_exposure_tasks.csv",
     # O*NET 31.1
@@ -23,9 +28,10 @@ FILES = {
     "job_zones.csv": ONET + "job_zones.csv",
 }
 
-# BLS refuses automated downloads, so this one is saved by hand and kept in the repository. Replace it once a year from
-# https://www.bls.gov/emp/ind-occ-matrix/occupation.xlsx
+# BLS refuses scripts, so these two are saved by hand and kept in the repository. Replace them once a year from
+# https://www.bls.gov/emp/ind-occ-matrix/occupation.xlsx and .../ai-exposure-categories.xlsx
 BLS_FILE = Path(__file__).parent / "bls" / "occupation.xlsx"
+BLS_AI_FILE = Path(__file__).parent / "bls" / "ai-exposure-categories.xlsx"
 
 
 def fetch(name: str, url: str, tries: int = 5) -> None:

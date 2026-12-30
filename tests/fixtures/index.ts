@@ -6,6 +6,9 @@ const job = (id: string, title: string, over: Partial<Job> = {}): Job => ({
   title,
   slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
   ai: 0,
+  measures: [0, 0, 0],
+  agreement: 'close',
+  rating: 'Low',
   robot: 0,
   pay: 50_000,
   people: 100_000,
@@ -20,7 +23,7 @@ const job = (id: string, title: string, over: Partial<Job> = {}): Job => ({
 });
 
 export const jobs: Job[] = [
-  job('15-1251', 'Computer Programmers', { ai: 75, pay: 100_000, growth: -6, openings: 5_000, degree: true, safer: [1, 2] }),
+  job('15-1251', 'Computer Programmers', { ai: 75, measures: [90, 40, 80], agreement: 'split', rating: 'Very high', pay: 100_000, growth: -6, openings: 5_000, degree: true, safer: [1, 2] }),
   job('15-1252', 'Software Developers', { ai: 30, pay: 130_000, people: 1_600_000, growth: 15, openings: 115_000, degree: true }),
   job('29-1141', 'Registered Nurses', { ai: 6, pay: 95_000, people: 3_300_000, growth: 5, openings: 190_000, degree: true }),
   job('53-3032', 'Heavy and Tractor-Trailer Truck Drivers', { ai: 0.4, robot: 62, pay: 57_000, people: 2_000_000, growth: 4 }),
@@ -40,6 +43,11 @@ export const index: JobIndex = {
     medianPay: 50_000,
     averageGrowth: 3,
     projectionEnd: 2035,
+    measures: [
+      { name: 'Study A', detail: 'use', url: 'https://example.com/a', kind: 'use', weight: 0.5 },
+      { name: 'Study B', detail: 'use', url: 'https://example.com/b', kind: 'use', weight: 0.25 },
+      { name: 'Study C', detail: 'potential', url: 'https://example.com/c', kind: 'potential', weight: 0.25 },
+    ],
     sources: [{ name: 'Test source', detail: 'made up', url: 'https://example.com/' }],
   },
   jobs,

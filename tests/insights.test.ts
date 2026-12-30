@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  exposure, headline, level, nextMoves, outlook, payAndDemand, plan, riskiest, safest, shareText, splitTasks, subline,
+  exposure, headline, headlineTasks, level, nextMoves, outlook, payAndDemand, plan, riskiest, safest, shareText, splitTasks, subline,
 } from '../src/lib/insights';
 import { index, jobs, tasks } from './fixtures';
 
@@ -13,7 +13,7 @@ describe('exposure', () => {
     expect(exposure(by('Heavy'))).toEqual({ value: 62, taker: 'robot' });
   });
   it('treats anything that rounds to zero as nobody', () => expect(exposure(by('Roofers')).taker).toBe('none'));
-  it('names its levels', () => expect([0.4, 5, 10, 45, 75].map(level)).toEqual(['None', 'Low', 'Some', 'High', 'Very high']));
+  it('names its levels', () => expect([0, 4.9, 5, 13, 22].map(level)).toEqual(['Low', 'Low', 'Moderate', 'High', 'Very high']));
 });
 
 describe('lists', () => {
@@ -36,11 +36,18 @@ describe('tasks', () => {
   });
 });
 
+describe('headline tasks', () => {
+  it('lists only what the number is about', () => {
+    expect(headlineTasks(tasks, 'ai').map((t) => t.short)).toEqual(['Write reports', 'Answer email']);
+    expect(headlineTasks(tasks, 'robot').map((t) => t.short)).toEqual(['Move pallets']);
+  });
+});
+
 describe('wording', () => {
   it('matches the taker', () => {
-    expect(headline(by('Computer'))).toContain('done with AI');
+    expect(headline(by('Computer'))).toContain('exposed to AI');
     expect(headline(by('Heavy'))).toContain('robots');
-    expect(headline(by('Electricians'))).toContain('Nothing is taking it');
+    expect(headline(by('Electricians'))).toContain('Nothing is close to taking it');
   });
   it('puts a price on the share', () => expect(subline(by('Computer'), meta)).toContain('$75,000 of the $100,000 median salary in 2025'));
   it('survives missing pay', () => {
@@ -54,7 +61,7 @@ describe('wording', () => {
     expect(outlook(by('Software'), meta)).toBe('growing 15%, faster than average');
   });
   it('writes the post in the first person', () => {
-    expect(shareText(by('Computer'), 'Coder')).toBe('AI is already doing 75% of my job (Coder). What about yours?');
+    expect(shareText(by('Computer'), 'Coder')).toBe('75% of my job is exposed to AI (Coder). What about yours?');
     expect(shareText(by('Electricians'), 'Electrician')).toMatch(/^Neither AI nor robots/);
   });
 });
@@ -68,5 +75,8 @@ describe('plan', () => {
   it('falls back when nothing is exposed and nothing is safer', () => {
     const steps = plan(by('Actors'), jobs, []);
     expect(steps.map((s) => s.title)).toEqual(['Give AI the paperwork', 'Be known for this', 'Ask for more money']);
+  });
+  it('does not call an exposed job out of reach', () => {
+    expect(plan(by('Accountants'), jobs, [])[0].title).toBe('Get ahead with AI');
   });
 });

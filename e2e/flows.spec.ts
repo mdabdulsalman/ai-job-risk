@@ -20,6 +20,7 @@ test('type a job, read the result, open the report', async ({ page }) => {
   await expect(page).toHaveURL(/\?job=registered-nurses/);
   await page.getByRole('button', { name: 'See the full report' }).click();
   await expect(page.getByRole('heading', { name: 'Registered Nurses: the full report' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Where the AI number comes from' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /tasks are already going|Nothing is going yet/ })).toBeVisible();
 });
 
@@ -35,7 +36,7 @@ for (const name of ['Programmer', 'Teacher', 'Nurse', 'Truck driver', 'Accountan
 
 test('lists open, and lead to a result', async ({ page }) => {
   await page.getByRole('button', { name: /Safest/ }).click();
-  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText('0%');
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText(/[0-4]%/);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

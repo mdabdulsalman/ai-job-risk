@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from openpyxl import Workbook  # noqa: E402
 
 import build  # noqa: E402
+import exposure  # noqa: E402
 import pay  # noqa: E402
 from text import shorten, slugify  # noqa: E402
 
@@ -79,6 +80,26 @@ class SavedFile(unittest.TestCase):
         self.assertGreater(table["29-1141"]["people"], 2_000_000)
 
 
+class Exposure(unittest.TestCase):
+    def test_weights_add_up(self):
+        self.assertAlmostEqual(sum(m["weight"] for m in exposure.MEASURES), 1)
+
+    def test_blend(self):
+        self.assertAlmostEqual(exposure.blend({"anthropic": 40, "microsoft": 20, "openai": 80}), 45)
+        self.assertAlmostEqual(exposure.blend({"anthropic": 40, "microsoft": None, "openai": 100}), 60)
+
+    def test_places_share_ties(self):
+        self.assertEqual(exposure.places([0, 0, 5]), [0.25, 0.25, 1])
+
+    def test_agreement_compares_places(self):
+        self.assertEqual([exposure.agreement(s) for s in ([0.9, 1.0], [0.5, 0.8], [0.1, 0.9])], ["close", "mixed", "split"])
+
+    def test_ratings_file(self):
+        ratings = exposure.load_ratings(build.BLS_AI_FILE)
+        self.assertGreater(len(ratings), 800)
+        self.assertEqual(ratings["15-1251"], "Very high")
+
+
 class Jobs(unittest.TestCase):
     def test_general_entry_speaks_for_the_code(self):
         self.assertEqual(build.pick_detail({"11-1011.03": [1], "11-1011.00": [2]}), [2])
@@ -94,8 +115,10 @@ class Jobs(unittest.TestCase):
                 {"occ_code": "47-2111", "title": "Electricians", "observed_exposure": "0"}]
         tasks = {"47-2111": [{"text": "a", "ai": 0, "tier": 2, "share": 0.25}, {"text": "b", "ai": 0, "tier": 1, "share": 0.75}]}
         money = {"15-1251": {"pay": 60000}, "47-2111": {"pay": 70000}}
-        a, b = build.build(rows, tasks, money, {}, {}, {"15-1251": ["47-2111", "99-9999"], "47-2111": ["15-1251"]})
-        self.assertEqual((a["ai"], a["safer"]), (74.5, [1]))
+        measures = {"anthropic": {"15-1251": 74.5, "47-2111": 0}, "microsoft": {"15-1251": 31.4, "47-2111": 0}, "openai": {"15-1251": 82, "47-2111": 0}}
+        a, b = build.build(rows, measures, {"15-1251": "Very high"}, tasks, money, {}, {}, {"15-1251": ["47-2111", "99-9999"], "47-2111": ["15-1251"]})
+        self.assertEqual((a["ai"], a["measures"], a["rating"], a["safer"]), (65.6, [74.5, 31.4, 82], "Very high", [1]))
+        self.assertIsNone(b["rating"])
         self.assertEqual((b["robot"], b["robotBuilt"], b["safer"]), (25.0, 100.0, []))
 
 

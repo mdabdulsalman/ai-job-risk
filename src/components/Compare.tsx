@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Job, Meta } from '../data/types';
+import type { Job, Meta, Rating } from '../data/types';
 import { count, money, percent } from '../lib/format';
 import { outlook } from '../lib/insights';
 import type { JobSearch, Match } from '../lib/search';
@@ -13,13 +13,20 @@ interface Row {
   up: boolean;
 }
 
+const RATINGS: Rating[] = ['Low', 'Moderate', 'High', 'Very high'];
 const orNone = (n: number | null, f: (n: number) => string) => (n === null ? 'No data' : f(n));
 
 export function Compare({ job, jobs, meta, search }: { job: Job; jobs: Job[]; meta: Meta; search: JobSearch | null }) {
   const [other, setOther] = useState<Match | null>(null);
   const rows: Row[] = [
-    { name: 'Done with AI', show: (j) => percent(j.ai), value: (j) => Math.round(j.ai), up: false },
+    { name: 'Exposed to AI', show: (j) => percent(j.ai), value: (j) => Math.round(j.ai), up: false },
     { name: 'Robots can do', show: (j) => percent(j.robot), value: (j) => Math.round(j.robot), up: false },
+    {
+      name: 'US government AI rating',
+      show: (j) => j.rating ?? 'No data',
+      value: (j) => (j.rating ? RATINGS.indexOf(j.rating) : null),
+      up: false,
+    },
     { name: `Median pay, ${meta.payYear}`, show: (j) => orNone(j.pay, money), value: (j) => j.pay, up: true },
     { name: 'Openings a year', show: (j) => orNone(j.openings, count), value: (j) => j.openings, up: true },
     { name: `Demand until ${meta.projectionEnd}`, show: (j) => outlook(j, meta), value: (j) => j.growth, up: true },

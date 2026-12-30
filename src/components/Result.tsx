@@ -1,7 +1,7 @@
 import { type Ref, useMemo } from 'react';
 import type { JobIndex, Task } from '../data/types';
 import { money, percent } from '../lib/format';
-import { exposure, headline, splitTasks, subline } from '../lib/insights';
+import { exposure, headline, headlineTasks, splitTasks, subline } from '../lib/insights';
 import type { JobSearch, Match } from '../lib/search';
 import { Figure, type FigureHandle } from './Figure';
 import { JobInput } from './JobInput';
@@ -31,6 +31,7 @@ export function Result(p: Props) {
   const { value, taker } = exposure(job);
   const tasks = Array.isArray(p.tasks) ? p.tasks : null;
   const split = useMemo(() => splitTasks(tasks ?? []), [tasks]);
+  const shown = headlineTasks(split.going, taker);
   const open = (i: number) => p.onPick({ index: i, label: jobs[i].title });
   const wait = p.tasks === 'error' ? 'The task list did not load. Reload the page to try again.' : 'Loading the task list.';
 
@@ -67,14 +68,14 @@ export function Result(p: Props) {
           <section>
             <h2>{taker === 'robot' ? 'Robots can already do' : 'AI already does'}</h2>
             {tasks ? (
-              split.going.length ? (
+              shown.length ? (
                 <ul className="gone">
-                  {split.going.slice(0, 3).map((t) => (
+                  {shown.slice(0, 3).map((t) => (
                     <li key={t.full ?? t.short}>{t.short}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="quiet">Nothing on the list yet.</p>
+                <p className="quiet">Nobody has been seen using AI for these tasks yet.</p>
               )
             ) : (
               <p className="quiet">{wait}</p>
@@ -92,7 +93,7 @@ export function Result(p: Props) {
             <h2>{job.safer.length ? 'Safer, and pays more' : value < 5 ? 'You are already safe' : 'Nothing safer close by'}</h2>
             {job.safer.length === 0 && (
               <p className="quiet">
-                {value < 5 ? 'Almost none of this job is exposed today.' : 'No related job is both safer and better paid.'}
+                {value < 5 ? 'Very little of this job is exposed today.' : 'No related job is both safer and better paid.'}
               </p>
             )}
             {job.safer.length > 0 && (

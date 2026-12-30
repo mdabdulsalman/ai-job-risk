@@ -69,8 +69,21 @@ it('opens a job from a list and compares it with another', async () => {
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Computer Programmers/ }));
   await screen.findByRole('heading', { level: 1 });
   await user.type(screen.getByRole('combobox', { name: 'Job to compare with' }), 'electrician{Enter}');
-  const row = within(screen.getByRole('table')).getByRole('row', { name: /Done with AI/ });
+  const row = within(screen.getByRole('table')).getByRole('row', { name: /Exposed to AI/ });
   expect(within(row).getAllByRole('cell').map((c) => [c.textContent, c.className])).toEqual([['75%', ''], ['0%', 'better']]);
+});
+
+it('shows each study, its weight and the government rating', async () => {
+  const user = await start();
+  await user.click(screen.getByRole('button', { name: 'Programmer' }));
+  const panel = within(await screen.findByRole('region', { name: 'Where the AI number comes from' }));
+  expect(panel.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'Study APeople already use AI for it, counts for 50%90%',
+    'Study BPeople already use AI for it, counts for 25%40%',
+    'Study CAI could do it, counts for 25%80%',
+  ]);
+  expect(panel.getByText(/very different places/)).toBeTruthy();
+  expect(panel.getByText(/Bureau of Labor Statistics rates/).textContent).toContain('very high');
 });
 
 it('goes back home with the browser button', async () => {
@@ -85,7 +98,7 @@ it('opens shared links directly', async () => {
   history.replaceState(null, '', '/?job=electricians');
   const { App } = await import('../src/App');
   render(<App />);
-  expect((await screen.findByRole('heading', { level: 1 })).textContent).toContain('0% of this job. Nothing is taking it yet.');
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toContain('0% of this job. Nothing is close to taking it.');
 });
 
 it('says so when the data does not load', async () => {
