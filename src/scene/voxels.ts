@@ -34,17 +34,21 @@ const DARK = 0x1a2433;
 
 type Fill = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) => void;
 
-const key = (x: number, y: number, z: number) => (x + 64) | ((z + 64) << 7) | (y << 14);
+// Room for the tallest hat and the widest prop. Cells hold colour + 1, so 0 means empty.
+const NX = 48;
+const NY = 80;
+const NZ = 40;
+const cell = (x: number, y: number, z: number) => x + NX / 2 + NX * (z + NZ / 2 + NZ * y);
 
 export function buildWorker(outfit: Outfit, seed: number): Voxels {
-  const grid = new Map<number, number>();
+  const grid = new Uint32Array(NX * NY * NZ);
   const box: Fill = (x, y, z, w, h, d, color) => {
     for (let j = y; j < y + h; j++)
-      for (let k = z; k < z + d; k++) for (let i = x; i < x + w; i++) grid.set(key(i, j, k), color);
+      for (let k = z; k < z + d; k++) grid.fill(color + 1, cell(x, j, k), cell(x + w, j, k));
   };
   const cut: (x: number, y: number, z: number, w: number, h: number, d: number) => void = (x, y, z, w, h, d) => {
     for (let j = y; j < y + h; j++)
-      for (let k = z; k < z + d; k++) for (let i = x; i < x + w; i++) grid.delete(key(i, j, k));
+      for (let k = z; k < z + d; k++) grid.fill(0, cell(x, j, k), cell(x + w, j, k));
   };
   const skin = SKIN[seed % SKIN.length];
   const hair = HAIR[Math.floor(seed / 5) % HAIR.length];
@@ -97,15 +101,16 @@ export function buildWorker(outfit: Outfit, seed: number): Voxels {
 
   wear.extras(box, cut);
 
-  const count = grid.size;
+  const count = grid.reduce((sum, c) => sum + (c ? 1 : 0), 0);
   const pos = new Float32Array(count * 3);
   const color = new Uint32Array(count);
   let n = 0;
-  for (const [k, c] of grid) {
-    pos[n * 3] = (k & 127) - 64 + 0.5;
-    pos[n * 3 + 1] = (k >> 14) + 0.5;
-    pos[n * 3 + 2] = ((k >> 7) & 127) - 64 + 0.5;
-    color[n++] = c;
+  for (let i = 0; i < grid.length; i++) {
+    if (!grid[i]) continue;
+    pos[n * 3] = (i % NX) - NX / 2 + 0.5;
+    pos[n * 3 + 1] = Math.floor(i / (NX * NZ)) + 0.5;
+    pos[n * 3 + 2] = (Math.floor(i / NX) % NZ) - NZ / 2 + 0.5;
+    color[n++] = grid[i] - 1;
   }
   return { count, pos, color };
 }
@@ -310,9 +315,10 @@ const WARDROBE: Record<Outfit, Wear> = {
 
 /** A small version for the crowd: every size³ block becomes one cube of its most common colour. */
 export function shrink(v: Voxels, size: number): Voxels {
-  const cells = new Map<string, Map<number, number>>();
+  const cells = new Map<number, Map<number, number>>();
+  const at = (i: number) => Math.floor(v.pos[i] / size) + 32;
   for (let i = 0; i < v.count; i++) {
-    const k = [0, 1, 2].map((a) => Math.floor((v.pos[i * 3 + a] + (a === 1 ? 0 : 0.0001)) / size)).join();
+    const k = at(i * 3) | (at(i * 3 + 1) << 6) | (at(i * 3 + 2) << 12);
     const tally = cells.get(k) ?? new Map<number, number>();
     tally.set(v.color[i], (tally.get(v.color[i]) ?? 0) + 1);
     cells.set(k, tally);
@@ -321,11 +327,16 @@ export function shrink(v: Voxels, size: number): Voxels {
   const color: number[] = [];
   const solid = size ** 3 * 0.3;
   for (const [k, tally] of cells) {
-    const total = [...tally.values()].reduce((a, b) => a + b, 0);
+    let total = 0;
+    let most = 0;
+    let main = 0;
+    for (const [c, times] of tally) {
+      total += times;
+      if (times > most) [most, main] = [times, c];
+    }
     if (total < solid) continue;
-    const [x, y, z] = k.split(',').map(Number);
-    pos.push(x + 0.5, y + 0.5, z + 0.5);
-    color.push([...tally].sort((a, b) => b[1] - a[1])[0][0]);
+    pos.push((k & 63) - 31.5, ((k >> 6) & 63) - 31.5, (k >> 12) - 31.5);
+    color.push(main);
   }
   return { count: color.length, pos: new Float32Array(pos), color: new Uint32Array(color) };
 }

@@ -11,6 +11,12 @@ import { type ListKind, Nav } from './Nav';
 import { Sources } from './Sources';
 import { TimeCard } from './TimeCard';
 
+/** Safari has no requestIdleCallback; a short wait lets the first paint through there. */
+const quiet = () =>
+  new Promise<void>((go) =>
+    typeof requestIdleCallback === 'function' ? requestIdleCallback(() => go(), { timeout: 1500 }) : setTimeout(go, 60),
+  );
+
 export interface HomeHandle {
   /** Plays the exit. Resolves at once when there is nothing to animate. */
   leave: () => Promise<void>;
@@ -37,10 +43,14 @@ export function Home({ ref, index, search, leaving, onPick, onList, onMethod }: 
     },
   }));
 
+  // The crowd is heavy to build, so it waits until searching works and the browser has a quiet moment.
+  const ready = index !== null;
   useEffect(() => {
+    if (!ready) return;
     let live = true;
     let clean = () => {};
-    import('../scene/crowd')
+    quiet()
+      .then(() => import('../scene/crowd'))
       .then(({ CrowdScene }) => {
         const el = root.current;
         const c = canvas.current;
@@ -85,7 +95,7 @@ export function Home({ ref, index, search, leaving, onPick, onList, onMethod }: 
       live = false;
       clean();
     };
-  }, []);
+  }, [ready]);
 
   const jobs = index?.jobs;
   const example = jobs?.find((j) => j.id === POPULAR[0][1]);
