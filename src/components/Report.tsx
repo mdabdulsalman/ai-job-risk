@@ -48,12 +48,9 @@ export function Report({ job, jobs, meta, tasks, wait, search, onOpen, footer }:
               <h4>{s.title}</h4>
               <p>
                 {s.job !== undefined && (
-                  <>
-                    <button type="button" className="link" onClick={() => onOpen(s.job!)}>
-                      {jobs[s.job].title}
-                    </button>
-                    {': '}
-                  </>
+                  <button type="button" className="link" onClick={() => onOpen(s.job!)}>
+                    {jobs[s.job].title}
+                  </button>
                 )}
                 {s.text}
               </p>

@@ -126,7 +126,7 @@ h1, h2, h3, h4 { font-stretch: 112%; font-weight: 800; letter-spacing: -0.02em; 
 .plan { background: var(--hi); padding: 28px 30px 30px; margin-bottom: 68px; }
 .plan ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
 .plan h4 { font-size: 20px; margin-bottom: 7px; }
-.plan .link { display: inline; }
+.plan .link { display: block; margin-bottom: 4px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-bottom: 64px; }
 .pair > * { min-width: 0; }
 .tasks li, .ruled li { border-top: 1px solid var(--line); }
