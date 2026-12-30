@@ -5,6 +5,7 @@ import { count, money, percent } from '../lib/format';
 import { byAi, exposure, level, payAndDemand, plan, splitTasks, strengthLabel } from '../lib/insights';
 import type { JobSearch } from '../lib/search';
 import { Compare } from './Compare';
+import { Evidence } from './Evidence';
 
 interface Props {
   job: Job;
@@ -57,6 +58,8 @@ export function Report({ job, jobs, meta, tasks, wait, search, onOpen, footer }:
           ))}
         </ol>
       </section>
+
+      <Evidence job={job} meta={meta} />
 
       <div className="pair">
         <section>
@@ -111,7 +114,7 @@ export function Report({ job, jobs, meta, tasks, wait, search, onOpen, footer }:
             </ul>
           ) : (
             <p className="quiet">
-              {value < 5 ? 'You are already in one of the safe ones.' : 'No related job is both safer and better paid.'}
+              {value < 5 ? 'You are already in one of the safe ones.' : 'We have no safer, better paid job to suggest.'}
             </p>
           )}
         </section>

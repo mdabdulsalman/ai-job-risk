@@ -8,8 +8,10 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import exposure  # noqa: E402
 import pay as pay_data  # noqa: E402
-from sources import BLS_FILE, RAW, fetch_all  # noqa: E402
+from listing import is_listed  # noqa: E402
+from sources import BLS_AI_FILE, BLS_FILE, RAW, fetch_all  # noqa: E402
 from text import shorten, slugify  # noqa: E402
 
 OUT = Path(__file__).parent.parent / "public" / "data"
@@ -137,21 +139,27 @@ def ranks(values: list[float | None]) -> list[float | None]:
     return [None if v is None else place[v] for v in values]
 
 
-def score(exposure: float, pay_rank: float | None, growth_rank: float | None) -> float:
+def score(exposed: float, pay_rank: float | None, growth_rank: float | None) -> float:
     """Half safety, a quarter pay, a quarter growth. A missing figure counts as average, so it neither helps nor hurts."""
     average = lambda v: 0.5 if v is None else v
-    return round(10 * (0.5 * (1 - exposure / 100) + 0.25 * average(pay_rank) + 0.25 * average(growth_rank)), 1)
+    return round(10 * (0.5 * (1 - exposed / 100) + 0.25 * average(pay_rank) + 0.25 * average(growth_rank)), 1)
 
 
-def build(jobs_in: list[dict], tasks: dict, pay: dict, strengths: dict, degrees: dict, related: dict) -> list[dict]:
+def build(jobs_in: list[dict], measures: dict, ratings: dict, tasks: dict, pay: dict, strengths: dict, degrees: dict, related: dict) -> list[dict]:
     jobs = []
-    for r in jobs_in:
+    keys = [m["key"] for m in exposure.MEASURES]
+    stands = {k: exposure.places([measures[k].get(r["occ_code"], 0) for r in jobs_in]) for k in keys}
+    for i, r in enumerate(jobs_in):
         soc = r["occ_code"]
+        seen = {k: measures[k].get(soc) for k in keys}
         mine = tasks.get(soc, [])
         money = pay_data.lookup(pay, soc) or {}
         jobs.append({
-            "id": soc, "slug": slugify(r["title"]), "title": r["title"],
-            "ai": round(float(r["observed_exposure"]) * 100, 1),
+            "id": soc, "slug": slugify(r["title"]), "title": r["title"], "listed": is_listed(soc),
+            "ai": round(exposure.blend(seen), 1),
+            "measures": [None if seen[k] is None else round(seen[k], 1) for k in keys],
+            "agreement": exposure.agreement([stands[k][i] for k in keys if seen[k] is not None]),
+            "rating": ratings.get(soc),
             # Robots at work in places made for people count. Fenced, purpose-built cells are kept apart.
             "robot": round(100 * sum(t["share"] for t in mine if t["tier"] >= 2), 1),
             "robotBuilt": round(100 * sum(t["share"] for t in mine if t["tier"] >= 1), 1),
@@ -159,15 +167,15 @@ def build(jobs_in: list[dict], tasks: dict, pay: dict, strengths: dict, degrees:
             "growth": money.get("growth"), "openings": money.get("openings"),
             "degree": degrees.get(soc), "strengths": strengths.get(soc, []),
         })
-    exposure = [max(j["ai"], j["robot"]) for j in jobs]
+    exposed = [max(j["ai"], j["robot"]) for j in jobs]
     pays, growths = ranks([j["pay"] for j in jobs]), ranks([j["growth"] for j in jobs])
     position = {j["id"]: i for i, j in enumerate(jobs)}
     for i, j in enumerate(jobs):
-        j["score"] = score(exposure[i], pays[i], growths[i])
+        j["score"] = score(exposed[i], pays[i], growths[i])
         better = [
             k for k in (position.get(c) for c in related.get(j["id"], []))
-            if k is not None and "All Other" not in jobs[k]["title"] and j["pay"] and jobs[k]["pay"] and jobs[k]["pay"] > j["pay"]
-            and round(exposure[k]) < round(exposure[i]) and exposure[k] <= exposure[i] * CLEARLY_SAFER
+            if k is not None and jobs[k]["listed"] and "All Other" not in jobs[k]["title"] and j["pay"] and jobs[k]["pay"] and jobs[k]["pay"] > j["pay"]
+            and round(exposed[k]) < round(exposed[i]) and exposed[k] <= exposed[i] * CLEARLY_SAFER
         ]
         j["safer"] = better[:SHOWN_SAFER]
     return jobs
@@ -179,7 +187,8 @@ def main() -> None:
     tasks = load_tasks(ai_by_task)
     pay, meta = pay_data.from_bls(BLS_FILE)
 
-    jobs = build(list(rows("job_exposure.csv")), tasks, pay, load_strengths(), load_degrees(), load_related())
+    measures, ratings = exposure.load(RAW), exposure.load_ratings(BLS_AI_FILE)
+    jobs = build(list(rows("job_exposure.csv")), measures, ratings, tasks, pay, load_strengths(), load_degrees(), load_related())
     position = {j["id"]: i for i, j in enumerate(jobs)}
     titles = load_titles(position, {j["title"].lower() for j in jobs})
 
@@ -187,9 +196,8 @@ def main() -> None:
         "meta": {
             "built": datetime.date.today().isoformat(),
             **{k: meta[k] for k in ("payYear", "medianPay", "averageGrowth", "projectionEnd")},
+            "measures": [{k: m[k] for k in ("name", "kind", "weight", "detail", "url")} for m in exposure.MEASURES],
             "sources": [
-                {"name": "Anthropic Economic Index", "detail": "observed AI exposure, December 2026 update (MIT)",
-                 "url": "https://www.anthropic.com/economic-index"},
                 {"name": "What work can robots do?", "detail": "robot exposure of O*NET tasks, September 2026 (CC BY 4.0)",
                  "url": "https://www.anthropic.com/research/what-work-can-robots-do"},
                 {"name": "O*NET", "detail": "tasks, titles, skills and related jobs, USDOL/ETA (CC BY 4.0, modified)",

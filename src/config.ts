@@ -20,9 +20,9 @@ export const POPULAR: [label: string, id: string][] = [
   ['Programmer', '15-1251'],
   ['Teacher', '25-2021'],
   ['Nurse', '29-1141'],
-  ['Truck driver', '53-3032'],
+  ['Marketer', '13-1161'],
   ['Accountant', '13-2011'],
   ['Designer', '27-1024'],
-  ['Cashier', '41-2011'],
+  ['Customer support', '43-4051'],
   ['Lawyer', '23-1011'],
 ];

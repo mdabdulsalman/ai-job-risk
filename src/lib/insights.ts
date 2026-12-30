@@ -1,4 +1,4 @@
-import type { Job, Meta, Task } from '../data/types';
+import type { Job, Meta, Rating, Task } from '../data/types';
 import { count, lowerFirst, money, percent, roughMoney } from './format';
 
 export type Taker = 'ai' | 'robot' | 'none';
@@ -15,40 +15,45 @@ export function exposure(job: Job): Exposure {
   return { value, taker: job.robot > job.ai ? 'robot' : 'ai' };
 }
 
-export function level(value: number): string {
-  if (Math.round(value) < 1) return 'None';
-  if (value < 10) return 'Low';
-  if (value < 30) return 'Some';
-  if (value < 60) return 'High';
+/** Cut-offs chosen so that our groups match the BLS categories for as many jobs as possible (86%). */
+export function level(value: number): Rating {
+  if (value < 5) return 'Low';
+  if (value < 13) return 'Moderate';
+  if (value < 22) return 'High';
   return 'Very high';
 }
 
 // ---------------------------------------------------------------- ranked lists
 
-/** Catch-all codes such as "Engineers, All Other" have no clear task list, so lists skip them. */
-const isCatchAll = (job: Job) => /all other/i.test(job.title);
+/** Lists skip unlisted jobs, and catch-all codes such as "Engineers, All Other" that have no clear task list. */
+const fitsLists = (job: Job) => job.listed && !/all other/i.test(job.title);
 const LIST = 30;
+/** Limits for the two hopeful lists, in percent. */
+export const SAFE = 13;
+/** Degree jobs get more room, or nearly all of them would be medical. */
+export const promising = (degree: boolean) => (degree ? 25 : 15);
 
 export const riskiest = (jobs: Job[]) =>
   jobs
-    .filter((j) => j.pay !== null && !isCatchAll(j))
+    .filter((j) => j.pay !== null && fitsLists(j))
     .sort((a, b) => exposure(b).value - exposure(a).value)
     .slice(0, LIST);
 
+/** Only jobs that need a degree, because that is who the site is for. */
 export const safest = (jobs: Job[]) =>
   jobs
-    .filter((j) => j.pay !== null && !isCatchAll(j) && exposure(j).taker === 'none')
+    .filter((j) => j.pay !== null && fitsLists(j) && j.degree === true && exposure(j).value < SAFE)
     .sort((a, b) => b.pay! - a.pay!)
     .slice(0, LIST);
 
-/** Under 10% exposed, paid above the US median, and hiring faster than average. */
+/** Little exposed, paid above the US median, and hiring faster than average. */
 export const nextMoves = (jobs: Job[], meta: Meta, degree: boolean) =>
   jobs
     .filter(
       (j) =>
-        !isCatchAll(j) &&
+        fitsLists(j) &&
         j.degree === degree &&
-        exposure(j).value < 10 &&
+        exposure(j).value < promising(degree) &&
         j.growth !== null &&
         j.growth > meta.averageGrowth &&
         j.pay !== null &&
@@ -65,6 +70,9 @@ export const TASK_THRESHOLD = 10;
 export const byAi = (t: Task) => t.ai >= TASK_THRESHOLD;
 const going = (t: Task) => byAi(t) || t.robot;
 
+/** The tasks behind the headline: AI tasks for an AI number, robot tasks for a robot number. */
+export const headlineTasks = (tasks: Task[], taker: Taker) => tasks.filter(taker === 'robot' ? (t) => t.robot : byAi);
+
 export function splitTasks(tasks: Task[]): { going: Task[]; yours: Task[] } {
   const weight = (t: Task) => Math.max(t.ai, t.robot ? 50 : 0);
   return {
@@ -77,8 +85,8 @@ export function splitTasks(tasks: Task[]): { going: Task[]; yours: Task[] } {
 
 export function headline(job: Job): string {
   const { taker } = exposure(job);
-  if (taker === 'none') return 'of this job. Nothing is taking it yet.';
-  return taker === 'robot' ? 'of this job is work robots can already do' : 'of this job is already being done with AI';
+  if (taker === 'none') return 'of this job. Nothing is close to taking it.';
+  return taker === 'robot' ? 'of this job is work robots can already do' : 'of this job is exposed to AI';
 }
 
 export function subline(job: Job, meta: Meta): string {
@@ -88,11 +96,11 @@ export function subline(job: Job, meta: Meta): string {
     parts.push(
       taker === 'none'
         ? `The full ${money(job.pay)} median salary (${meta.payYear}) is still yours.`
-        : `That is about ${roughMoney((job.pay * value) / 100)} of the ${money(job.pay)} median salary in ${meta.payYear}.`,
+        : `That share is worth about ${roughMoney((job.pay * value) / 100)} of the ${money(job.pay)} median salary in ${meta.payYear}.`,
     );
   }
   if (taker === 'robot') {
-    parts.push(job.ai >= 1 ? `AI covers ${percent(job.ai)} on its own side.` : 'AI itself does almost none of it.');
+    parts.push(job.ai >= 1 ? `The share exposed to AI is ${percent(job.ai)}.` : 'Almost none of it is exposed to AI.');
   } else {
     parts.push(
       job.robot >= 1
@@ -123,7 +131,12 @@ export function plan(job: Job, jobs: Job[], tasks: Task[]): PlanStep[] {
           title: 'Hand this over first',
           text: `Start with one task: ${lowerFirst(top.short)}. Let AI draft it, then spend your time checking it.`,
         }
-      : {
+      : job.ai >= 13
+        ? {
+            title: 'Get ahead with AI',
+            text: 'Few people in this job are seen using AI yet, but it could help with part of the work. Try it on one routine task.',
+          }
+        : {
           title: 'Give AI the paperwork',
           text: 'The core of this job is out of its reach. The emails, notes and schedules around it are not.',
         },
@@ -142,9 +155,9 @@ export function plan(job: Job, jobs: Job[], tasks: Task[]): PlanStep[] {
       : {
           title: 'Ask for more money',
           text:
-            value < 10
+            value < 13
               ? 'You are hard to replace. That is a good reason to open the pay conversation.'
-              : 'No related job is both safer and better paid, so the best move is a better price here.',
+              : 'We have no safer, better paid job to suggest, so the best move is a better price here.',
         },
   ];
 }
@@ -157,8 +170,8 @@ export function payAndDemand(job: Job, meta: Meta): string[] {
     const compare = gap === 0 ? 'the same as' : `${Math.abs(gap)}% ${gap > 0 ? 'more' : 'less'} than`;
     lines.push(`The middle earner made ${money(job.pay)} in ${meta.payYear}, ${compare} the typical US worker.`);
     if (taker !== 'none') {
-      const who = taker === 'robot' ? 'Robots' : 'AI';
-      lines.push(`${who} can be on ${percent(value)} of the work. That is ${roughMoney((job.pay * value) / 100)} of the pay.`);
+      const what = taker === 'robot' ? 'Robots can do' : 'AI can help with or take over';
+      lines.push(`${what} ${percent(value)} of the work, worth ${roughMoney((job.pay * value) / 100)} of the pay.`);
     }
   }
   if (job.growth !== null) lines.push(`Demand until ${meta.projectionEnd}: ${outlook(job, meta)}.`);
@@ -181,7 +194,14 @@ export const strengthLabel = (v: number) => (v >= 80 ? 'Vital' : v >= 65 ? 'Very
 
 export const shareText = (job: Job, name: string) => {
   const { value, taker } = exposure(job);
-  if (taker === 'none') return `Neither AI nor robots are doing my job yet (${name}). What about yours?`;
-  const who = taker === 'robot' ? 'Robots can already do' : 'AI is already doing';
-  return `${who} ${percent(value)} of my job (${name}). What about yours?`;
+  if (taker === 'none') return `Neither AI nor robots are close to doing my job (${name}). What about yours?`;
+  if (taker === 'robot') return `Robots can already do ${percent(value)} of my job (${name}). What about yours?`;
+  return `${percent(value)} of my job is exposed to AI (${name}). What about yours?`;
+};
+
+/** One line on how much to trust the AI number. */
+export const agreementText: Record<Job['agreement'], string> = {
+  close: 'Each study has its own scale, but all three rank this job in a similar place.',
+  mixed: 'Each study has its own scale, and they rank this job in roughly similar places.',
+  split: 'The three studies rank this job in very different places, so treat the number with care.',
 };

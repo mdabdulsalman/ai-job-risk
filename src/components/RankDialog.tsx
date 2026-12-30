@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { planYear } from '../config';
 import type { Job, JobIndex } from '../data/types';
 import { count, money, percent } from '../lib/format';
-import { exposure, nextMoves, riskiest, safest } from '../lib/insights';
+import { SAFE, exposure, nextMoves, promising, riskiest, safest } from '../lib/insights';
 import { Modal } from './Modal';
 import type { ListKind } from './Nav';
 
@@ -22,7 +22,7 @@ const TEASER = 6;
 
 export function RankDialog(p: Props) {
   const { jobs, meta } = p.index;
-  const [degree, setDegree] = useState(p.degree ?? false);
+  const [degree, setDegree] = useState(p.degree ?? true);
   const open = (j: Job) => p.onOpen(jobs.indexOf(j));
 
   if (p.kind !== 'next') {
@@ -36,7 +36,7 @@ export function RankDialog(p: Props) {
               <b className="ai">Dark</b> is AI, <b className="robot">red</b> is robots. Median pay is from {meta.payYear}.
             </>
           ) : (
-            `Neither AI nor robots do more than 1% of these. Median pay is from ${meta.payYear}.`
+            `Jobs that need a degree, with under ${SAFE}% exposed to AI or robots. Median pay is from ${meta.payYear}.`
           )}
         </p>
         <ol className="rows">
@@ -70,9 +70,9 @@ export function RankDialog(p: Props) {
   );
   return (
     <Modal title={`Where to go in ${planYear()}`} onClose={p.onClose} className="next">
-      <p>AI and robots do under 10% of these. They pay more than the typical US job, and hiring grows faster than average. Median pay is from {meta.payYear}.</p>
+      <p>Under {promising(degree)}% of these is exposed to AI or robots. They pay more than the typical US job, and hiring grows faster than average. Median pay is from {meta.payYear}.</p>
       <div className="tabs" role="group" aria-label="Education">
-        {[false, true].map((d) => (
+        {[true, false].map((d) => (
           <button key={String(d)} type="button" aria-pressed={d === degree} onClick={() => setDegree(d)}>
             {d ? 'With a degree' : 'No 4-year degree'}
           </button>

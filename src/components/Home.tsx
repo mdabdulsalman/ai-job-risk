@@ -107,7 +107,7 @@ export function Home({ ref, index, search, leaving, onPick, onList, onMethod }: 
       <div className="intro">
         <h1>Is AI coming for my&nbsp;job?</h1>
         <p className="lede">
-          {example ? `AI already does ${percent(exposure(example).value)} of a programmer’s job.` : 'AI already does part of most desk jobs.'}
+          {example ? `${percent(exposure(example).value)} of a programmer’s job is exposed to AI.` : 'AI already touches most desk jobs.'}
           <br />
           How much of yours?
         </p>

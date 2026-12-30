@@ -6,7 +6,7 @@ export function Sources({ meta, onMethod }: { meta: Meta | null; onMethod: () =>
       {meta && (
         <>
           Data:{' '}
-          {meta.sources.map((s, i) => (
+          {[...meta.measures, ...meta.sources].map((s, i) => (
             <span key={s.url}>
               {i > 0 && ', '}
               <a href={s.url} target="_blank" rel="noopener">

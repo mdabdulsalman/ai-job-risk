@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { POPULAR } from '../src/config';
 import type { JobIndex, Task, TitleMap } from '../src/data/types';
 import { ALIASES } from '../src/lib/aliases';
-import { exposure, nextMoves, riskiest, safest, splitTasks } from '../src/lib/insights';
+import { exposure, level, nextMoves, riskiest, safest, splitTasks } from '../src/lib/insights';
 import { JobSearch } from '../src/lib/search';
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(`public/data/${path}`, 'utf8'));
@@ -23,6 +23,21 @@ describe('published data', () => {
       expect(j.score >= 0 && j.score <= 10, j.title).toBe(true);
     }
   });
+  it('mixes the measures by their weights', () => {
+    expect(meta.measures.reduce((sum, m) => sum + m.weight, 0)).toBeCloseTo(1);
+    for (const j of jobs) {
+      if (j.measures.includes(null)) continue;
+      const mix = j.measures.reduce<number>((sum, v, i) => sum + v! * meta.measures[i].weight, 0);
+      expect(Math.abs(mix - j.ai), j.title).toBeLessThan(0.11);
+    }
+  });
+  it('lands near the BLS category', () => {
+    const order = ['Low', 'Moderate', 'High', 'Very high'];
+    const rated = jobs.filter((j) => j.rating);
+    const gaps = rated.map((j) => Math.abs(order.indexOf(level(j.ai)) - order.indexOf(j.rating!)));
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+    expect(gaps.filter((g) => g === 0).length / rated.length).toBeGreaterThan(0.8);
+  });
   it('has tasks for every job', () => expect(jobs.filter((j) => !tasks[j.id]?.length)).toEqual([]));
   it('only offers safer jobs that are safer and pay more', () => {
     for (const j of jobs)
@@ -34,6 +49,18 @@ describe('published data', () => {
   it('fills every list', () => {
     for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])
       expect(list.length).toBeGreaterThanOrEqual(10);
+  });
+  it('offers degree jobs beyond medicine', () => {
+    expect(safest(jobs).every((j) => j.degree)).toBe(true);
+    const medical = nextMoves(jobs, meta, true).filter((j) => j.id.startsWith('29-'));
+    expect(medical.length).toBeLessThan(15);
+  });
+  it('keeps unlisted jobs out of lists, suggestions and examples', () => {
+    expect(jobs.filter((j) => !j.listed)).toHaveLength(337);
+    for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])
+      expect(list.every((j) => j.listed)).toBe(true);
+    expect(jobs.flatMap((j) => j.safer).every((i) => jobs[i].listed)).toBe(true);
+    expect(POPULAR.every(([, id]) => jobs.find((j) => j.id === id)?.listed)).toBe(true);
   });
   it('knows every alias and example job', () => {
     const ids = new Set(jobs.map((j) => j.id));
@@ -52,6 +79,10 @@ describe('search on published data', () => {
     ['software engineer', 'Software Developers'],
     ['truck driver', 'Heavy and Tractor-Trailer Truck Drivers'],
     ['uber driver', 'Taxi Drivers'],
+    ['electrician', 'Electricians'],
+    ['cashier', 'Cashiers'],
+    ['marketer', 'Market Research Analysts and Marketing Specialists'],
+    ['customer support', 'Customer Service Representatives'],
     ['barista', 'Fast Food and Counter Workers'],
     ['product manager', 'Marketing Managers'],
     ['plumbr', 'Plumbers, Pipefitters, and Steamfitters'],

@@ -20,10 +20,11 @@ test('type a job, read the result, open the report', async ({ page }) => {
   await expect(page).toHaveURL(/\?job=registered-nurses/);
   await page.getByRole('button', { name: 'See the full report' }).click();
   await expect(page.getByRole('heading', { name: 'Registered Nurses: the full report' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Where the AI number comes from' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /tasks are already going|Nothing is going yet/ })).toBeVisible();
 });
 
-for (const name of ['Programmer', 'Teacher', 'Nurse', 'Truck driver', 'Accountant', 'Designer', 'Cashier', 'Lawyer']) {
+for (const name of ['Programmer', 'Teacher', 'Nurse', 'Marketer', 'Accountant', 'Designer', 'Customer support', 'Lawyer']) {
   test(`example job: ${name}`, async ({ page }, info) => {
     test.skip(info.project.name === 'phone', 'the same buttons; one size is enough');
     await page.getByRole('button', { name, exact: true }).click();
@@ -33,16 +34,27 @@ for (const name of ['Programmer', 'Teacher', 'Nurse', 'Truck driver', 'Accountan
   });
 }
 
+test('a job left out of the lists still has a result', async ({ page }) => {
+  await page.getByRole('button', { name: /Highest risk/ }).click();
+  await expect(page.getByRole('dialog').getByText('Taxi Drivers')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await box(page).fill('taxi driver');
+  await box(page).press('Enter');
+  await expect(verdict(page)).toContainText('work robots can already do');
+});
+
 test('lists open, and lead to a result', async ({ page }) => {
   await page.getByRole('button', { name: /Safest/ }).click();
-  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText('0%');
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText(/\d%/);
+  expect(await page.getByRole('dialog').getByRole('listitem').count()).toBeGreaterThan(20);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: /Where to go in/ }).click();
   const rows = page.getByRole('dialog').getByRole('listitem');
   const before = await rows.first().textContent();
-  await page.getByRole('button', { name: 'With a degree', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'With a degree', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'No 4-year degree', exact: true }).click();
   await expect(rows.first()).not.toHaveText(before!);
   await rows.first().getByRole('button').click();
   await expect(verdict(page)).toContainText('of this job');
