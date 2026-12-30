@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import exposure  # noqa: E402
 import pay as pay_data  # noqa: E402
+from listing import is_listed  # noqa: E402
 from sources import BLS_AI_FILE, BLS_FILE, RAW, fetch_all  # noqa: E402
 from text import shorten, slugify  # noqa: E402
 
@@ -154,7 +155,7 @@ def build(jobs_in: list[dict], measures: dict, ratings: dict, tasks: dict, pay: 
         mine = tasks.get(soc, [])
         money = pay_data.lookup(pay, soc) or {}
         jobs.append({
-            "id": soc, "slug": slugify(r["title"]), "title": r["title"],
+            "id": soc, "slug": slugify(r["title"]), "title": r["title"], "listed": is_listed(soc),
             "ai": round(exposure.blend(seen), 1),
             "measures": [None if seen[k] is None else round(seen[k], 1) for k in keys],
             "agreement": exposure.agreement([stands[k][i] for k in keys if seen[k] is not None]),
@@ -173,7 +174,7 @@ def build(jobs_in: list[dict], measures: dict, ratings: dict, tasks: dict, pay: 
         j["score"] = score(exposed[i], pays[i], growths[i])
         better = [
             k for k in (position.get(c) for c in related.get(j["id"], []))
-            if k is not None and "All Other" not in jobs[k]["title"] and j["pay"] and jobs[k]["pay"] and jobs[k]["pay"] > j["pay"]
+            if k is not None and jobs[k]["listed"] and "All Other" not in jobs[k]["title"] and j["pay"] and jobs[k]["pay"] and jobs[k]["pay"] > j["pay"]
             and round(exposed[k]) < round(exposed[i]) and exposed[k] <= exposed[i] * CLEARLY_SAFER
         ]
         j["safer"] = better[:SHOWN_SAFER]

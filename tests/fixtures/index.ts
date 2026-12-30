@@ -4,6 +4,7 @@ import type { Job, JobIndex, Task } from '../../src/data/types';
 const job = (id: string, title: string, over: Partial<Job> = {}): Job => ({
   id,
   title,
+  listed: true,
   slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
   ai: 0,
   measures: [0, 0, 0],
@@ -28,7 +29,7 @@ export const jobs: Job[] = [
   job('29-1141', 'Registered Nurses', { ai: 6, pay: 95_000, people: 3_300_000, growth: 5, openings: 190_000, degree: true }),
   job('53-3032', 'Heavy and Tractor-Trailer Truck Drivers', { ai: 0.4, robot: 62, pay: 57_000, people: 2_000_000, growth: 4 }),
   job('47-2111', 'Electricians', { ai: 0, robot: 0, pay: 62_000, people: 800_000, growth: 9, openings: 80_000 }),
-  job('47-2181', 'Roofers', { ai: 0, robot: 0.3, robotBuilt: 30, pay: 51_000, growth: 6, openings: 12_000 }),
+  job('47-2181', 'Roofers', { listed: false, ai: 0, robot: 0.3, robotBuilt: 30, pay: 51_000, growth: 6, openings: 12_000 }),
   job('27-2011', 'Actors', { ai: 2, pay: null, growth: 0.4, openings: null, strengths: [] }),
   job('17-2199', 'Engineers, All Other', { ai: 90, pay: 110_000, growth: 9, degree: true }),
   job('25-2021', 'Elementary School Teachers, Except Special Education', { ai: 12, pay: 63_000, degree: true, growth: -2 }),

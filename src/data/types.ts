@@ -5,6 +5,8 @@ export interface Job {
   id: string;
   slug: string;
   title: string;
+  /** False for jobs that search finds but lists and suggestions leave out. See pipeline/listing.py. */
+  listed: boolean;
   /** Share of the job, 0 to 100, that is exposed to AI: the weighted mix of `measures`. */
   ai: number;
   /** Each measure on its own, in the order of `meta.measures`. Null when it skips this job. */

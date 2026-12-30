@@ -114,7 +114,7 @@ export function Report({ job, jobs, meta, tasks, wait, search, onOpen, footer }:
             </ul>
           ) : (
             <p className="quiet">
-              {value < 5 ? 'You are already in one of the safe ones.' : 'No related job is both safer and better paid.'}
+              {value < 5 ? 'You are already in one of the safe ones.' : 'We have no safer, better paid job to suggest.'}
             </p>
           )}
         </section>

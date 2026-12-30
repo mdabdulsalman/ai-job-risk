@@ -25,22 +25,22 @@ export function level(value: number): Rating {
 
 // ---------------------------------------------------------------- ranked lists
 
-/** Catch-all codes such as "Engineers, All Other" have no clear task list, so lists skip them. */
-const isCatchAll = (job: Job) => /all other/i.test(job.title);
+/** Lists skip unlisted jobs, and catch-all codes such as "Engineers, All Other" that have no clear task list. */
+const fitsLists = (job: Job) => job.listed && !/all other/i.test(job.title);
 const LIST = 30;
 /** Limits for the two hopeful lists, in percent. */
-export const SAFE = 5;
+export const SAFE = 10;
 export const PROMISING = 15;
 
 export const riskiest = (jobs: Job[]) =>
   jobs
-    .filter((j) => j.pay !== null && !isCatchAll(j))
+    .filter((j) => j.pay !== null && fitsLists(j))
     .sort((a, b) => exposure(b).value - exposure(a).value)
     .slice(0, LIST);
 
 export const safest = (jobs: Job[]) =>
   jobs
-    .filter((j) => j.pay !== null && !isCatchAll(j) && exposure(j).value < SAFE)
+    .filter((j) => j.pay !== null && fitsLists(j) && exposure(j).value < SAFE)
     .sort((a, b) => b.pay! - a.pay!)
     .slice(0, LIST);
 
@@ -49,7 +49,7 @@ export const nextMoves = (jobs: Job[], meta: Meta, degree: boolean) =>
   jobs
     .filter(
       (j) =>
-        !isCatchAll(j) &&
+        fitsLists(j) &&
         j.degree === degree &&
         exposure(j).value < PROMISING &&
         j.growth !== null &&
@@ -155,7 +155,7 @@ export function plan(job: Job, jobs: Job[], tasks: Task[]): PlanStep[] {
           text:
             value < 13
               ? 'You are hard to replace. That is a good reason to open the pay conversation.'
-              : 'No related job is both safer and better paid, so the best move is a better price here.',
+              : 'We have no safer, better paid job to suggest, so the best move is a better price here.',
         },
   ];
 }

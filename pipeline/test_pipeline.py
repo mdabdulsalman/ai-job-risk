@@ -9,6 +9,7 @@ from openpyxl import Workbook  # noqa: E402
 import build  # noqa: E402
 import exposure  # noqa: E402
 import pay  # noqa: E402
+from listing import ALSO, KEEP, is_listed  # noqa: E402
 from text import shorten, slugify  # noqa: E402
 
 
@@ -100,6 +101,19 @@ class Exposure(unittest.TestCase):
         self.assertEqual(ratings["15-1251"], "Very high")
 
 
+class Listing(unittest.TestCase):
+    def test_groups_exceptions_and_single_jobs(self):
+        self.assertFalse(is_listed("47-2111"))
+        self.assertFalse(is_listed("41-2011"))
+        self.assertTrue(is_listed("53-2011"))
+        self.assertTrue(is_listed("41-2031"))
+        self.assertTrue(is_listed("31-1131"))
+
+    def test_every_single_job_exists(self):
+        known = {r["occ_code"] for r in build.rows("job_exposure.csv")} if (build.RAW / "job_exposure.csv").exists() else ALSO | KEEP
+        self.assertLessEqual(ALSO | KEEP, known)
+
+
 class Jobs(unittest.TestCase):
     def test_general_entry_speaks_for_the_code(self):
         self.assertEqual(build.pick_detail({"11-1011.03": [1], "11-1011.00": [2]}), [2])
@@ -112,13 +126,17 @@ class Jobs(unittest.TestCase):
 
     def test_build(self):
         rows = [{"occ_code": "15-1251", "title": "Computer Programmers", "observed_exposure": "0.7451"},
-                {"occ_code": "47-2111", "title": "Electricians", "observed_exposure": "0"}]
+                {"occ_code": "47-2111", "title": "Electricians", "observed_exposure": "0"},
+                {"occ_code": "29-1141", "title": "Registered Nurses", "observed_exposure": "0"}]
         tasks = {"47-2111": [{"text": "a", "ai": 0, "tier": 2, "share": 0.25}, {"text": "b", "ai": 0, "tier": 1, "share": 0.75}]}
-        money = {"15-1251": {"pay": 60000}, "47-2111": {"pay": 70000}}
-        measures = {"anthropic": {"15-1251": 74.5, "47-2111": 0}, "microsoft": {"15-1251": 31.4, "47-2111": 0}, "openai": {"15-1251": 82, "47-2111": 0}}
-        a, b = build.build(rows, measures, {"15-1251": "Very high"}, tasks, money, {}, {}, {"15-1251": ["47-2111", "99-9999"], "47-2111": ["15-1251"]})
-        self.assertEqual((a["ai"], a["measures"], a["rating"], a["safer"]), (65.6, [74.5, 31.4, 82], "Very high", [1]))
+        money = {"15-1251": {"pay": 60000}, "47-2111": {"pay": 70000}, "29-1141": {"pay": 80000}}
+        measures = {"anthropic": {"15-1251": 74.5, "47-2111": 0, "29-1141": 0}, "microsoft": {"15-1251": 31.4, "47-2111": 0, "29-1141": 0},
+                    "openai": {"15-1251": 82, "47-2111": 0, "29-1141": 0}}
+        a, b, _ = build.build(rows, measures, {"15-1251": "Very high"}, tasks, money, {}, {}, {"15-1251": ["47-2111", "29-1141", "99-9999"], "47-2111": ["15-1251"]})
+        self.assertEqual((a["ai"], a["measures"], a["rating"], a["safer"]), (65.6, [74.5, 31.4, 82], "Very high", [2]))
         self.assertIsNone(b["rating"])
+        # Electricians pay more and are safer, but unlisted jobs are never suggested.
+        self.assertEqual((a["listed"], b["listed"]), (True, False))
         self.assertEqual((b["robot"], b["robotBuilt"], b["safer"]), (25.0, 100.0, []))
 
 

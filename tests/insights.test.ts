@@ -21,9 +21,13 @@ describe('lists', () => {
     expect(riskiest(jobs).slice(0, 2).map((j) => j.title)).toEqual(['Computer Programmers', 'Heavy and Tractor-Trailer Truck Drivers']);
     expect(riskiest(jobs).some((j) => j.title.includes('All Other'))).toBe(false);
   });
-  it('orders safe jobs by pay', () => expect(safest(jobs).map((j) => j.title)).toEqual(['Dentists, General', 'Electricians', 'Roofers']));
+  it('leaves out unlisted jobs', () => {
+    for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false)])
+      expect(list.some((j) => j.title === 'Roofers')).toBe(false);
+  });
+  it('orders safe jobs by pay', () => expect(safest(jobs).map((j) => j.title)).toEqual(['Dentists, General', 'Registered Nurses', 'Electricians']));
   it('splits where-to-go by degree', () => {
-    expect(nextMoves(jobs, meta, false).map((j) => j.title)).toEqual(['Electricians', 'Roofers']);
+    expect(nextMoves(jobs, meta, false).map((j) => j.title)).toEqual(['Electricians']);
     expect(nextMoves(jobs, meta, true).map((j) => j.title)).toEqual(['Registered Nurses', 'Dentists, General']);
   });
 });

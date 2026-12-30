@@ -14,7 +14,7 @@ The reference is willaitakemyjob.tech, studied on 30 December 2026. This page li
 | 6 | Full report | Facts, plan, both task lists, human strengths, pay and demand, safer jobs | Same |
 | 7 | Compare | Type a second job, see both side by side, better values in green | Same |
 | 8 | Highest risk | Top 30 by the larger of AI and robots | Same |
-| 9 | Safest | Top 30 at 0%, best paid first | Same, with 5% as the limit |
+| 9 | Safest | Top 30 at 0%, best paid first | Same, with 10% as the limit |
 | 10 | Where to go | Two tabs: with and without a degree | Same |
 | 11 | Share | A 1200 x 675 picture. Share sheet on phones, copy and open X on computers, or save | Same, and a copy link button |
 | 12 | Gate | Paste an X post link, then follow an account, before any result | Built, off by default. Needs your own X account |
@@ -33,7 +33,9 @@ The reference is willaitakemyjob.tech, studied on 30 December 2026. This page li
 - **Task is going:** AI is seen on at least 10% of it, or a robot does it outside a purpose-built cell.
 - **Safer job:** related in O*NET, exposed at least a fifth less, and better paid.
 - **AI share:** a weighted mix of three studies. See [RESEARCH.md](RESEARCH.md).
-- **Safest jobs:** under 5% exposed.
+- **Left out of lists and suggestions:** 337 jobs in factory, construction, repair, driving, farming, cleaning, delivery, food, personal
+  service, security, and cashier work. Search still finds them. The list is in `pipeline/listing.py`.
+- **Safest jobs:** under 10% exposed.
 - **Where to go:** under 15% exposed, paid above the US median, and hiring faster than average.
 - **Outlook score:** half safety, a quarter pay, a quarter growth. A missing figure counts as average.
 

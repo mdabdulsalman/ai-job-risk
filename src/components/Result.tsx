@@ -90,10 +90,10 @@ export function Result(p: Props) {
             </ul>
           </section>
           <section>
-            <h2>{job.safer.length ? 'Safer, and pays more' : value < 5 ? 'You are already safe' : 'Nothing safer close by'}</h2>
+            <h2>{job.safer.length ? 'Safer, and pays more' : value < 5 ? 'You are already safe' : 'Nothing safer to suggest'}</h2>
             {job.safer.length === 0 && (
               <p className="quiet">
-                {value < 5 ? 'Very little of this job is exposed today.' : 'No related job is both safer and better paid.'}
+                {value < 5 ? 'Very little of this job is exposed today.' : 'We have no safer, better paid job to suggest.'}
               </p>
             )}
             {job.safer.length > 0 && (

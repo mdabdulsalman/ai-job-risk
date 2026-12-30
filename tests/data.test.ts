@@ -50,6 +50,13 @@ describe('published data', () => {
     for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])
       expect(list.length).toBeGreaterThanOrEqual(10);
   });
+  it('keeps unlisted jobs out of lists, suggestions and examples', () => {
+    expect(jobs.filter((j) => !j.listed)).toHaveLength(337);
+    for (const list of [riskiest(jobs), safest(jobs), nextMoves(jobs, meta, false), nextMoves(jobs, meta, true)])
+      expect(list.every((j) => j.listed)).toBe(true);
+    expect(jobs.flatMap((j) => j.safer).every((i) => jobs[i].listed)).toBe(true);
+    expect(POPULAR.every(([, id]) => jobs.find((j) => j.id === id)?.listed)).toBe(true);
+  });
   it('knows every alias and example job', () => {
     const ids = new Set(jobs.map((j) => j.id));
     expect([...ALIASES, ...POPULAR].filter(([, id]) => !ids.has(id))).toEqual([]);
@@ -67,6 +74,10 @@ describe('search on published data', () => {
     ['software engineer', 'Software Developers'],
     ['truck driver', 'Heavy and Tractor-Trailer Truck Drivers'],
     ['uber driver', 'Taxi Drivers'],
+    ['electrician', 'Electricians'],
+    ['cashier', 'Cashiers'],
+    ['marketer', 'Market Research Analysts and Marketing Specialists'],
+    ['customer support', 'Customer Service Representatives'],
     ['barista', 'Fast Food and Counter Workers'],
     ['product manager', 'Marketing Managers'],
     ['plumbr', 'Plumbers, Pipefitters, and Steamfitters'],

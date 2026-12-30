@@ -24,7 +24,7 @@ test('type a job, read the result, open the report', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /tasks are already going|Nothing is going yet/ })).toBeVisible();
 });
 
-for (const name of ['Programmer', 'Teacher', 'Nurse', 'Truck driver', 'Accountant', 'Designer', 'Cashier', 'Lawyer']) {
+for (const name of ['Programmer', 'Teacher', 'Nurse', 'Marketer', 'Accountant', 'Designer', 'Customer support', 'Lawyer']) {
   test(`example job: ${name}`, async ({ page }, info) => {
     test.skip(info.project.name === 'phone', 'the same buttons; one size is enough');
     await page.getByRole('button', { name, exact: true }).click();
@@ -34,9 +34,19 @@ for (const name of ['Programmer', 'Teacher', 'Nurse', 'Truck driver', 'Accountan
   });
 }
 
+test('a job left out of the lists still has a result', async ({ page }) => {
+  await page.getByRole('button', { name: /Highest risk/ }).click();
+  await expect(page.getByRole('dialog').getByText('Taxi Drivers')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await box(page).fill('taxi driver');
+  await box(page).press('Enter');
+  await expect(verdict(page)).toContainText('work robots can already do');
+});
+
 test('lists open, and lead to a result', async ({ page }) => {
   await page.getByRole('button', { name: /Safest/ }).click();
-  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText(/[0-4]%/);
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText(/\d%/);
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(30);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
